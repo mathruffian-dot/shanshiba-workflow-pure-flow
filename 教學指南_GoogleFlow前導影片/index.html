@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google Flow 議題遊戲前導影片實作互動教學｜碧海島-2D設計</title>
+  <style>
+    :root {
+      --bg: #f8f3e8;
+      --paper: #fffdf8;
+      --paper-2: #f3ead8;
+      --border: #d8c9ae;
+      --ink: #2f2219;
+      --muted: #6b5b4d;
+      --forest: #2d6a4f;
+      --forest-soft: #e7f2ec;
+      --terracotta: #c8553d;
+      --terra-soft: #fae9e4;
+      --indigo: #2b3a67;
+      --indigo-soft: #e8eef6;
+      --ochre: #c97b1e;
+      --ochre-soft: #fdf3e1;
+      --shadow: 0 8px 24px rgba(47, 34, 25, 0.08);
+      --radius: 16px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.7;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 253, 248, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 2px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-badge {
+      background: var(--forest);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      padding: 4px 12px;
+      border-radius: 999px;
+    }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 800; }
+    .progress-wrap { display: flex; align-items: center; gap: 12px; min-width: 240px; }
+    .progress-track {
+      width: 150px; height: 10px;
+      background: var(--paper-2);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .progress-fill {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--forest), var(--ochre));
+      transition: width 0.25s ease;
+    }
+    .progress-label { font-size: 13px; font-weight: 700; color: var(--muted); }
+
+    /* Layout */
+    .layout {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 24px;
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .layout { grid-template-columns: 1fr; padding: 16px; }
+      .sidebar { position: static !important; }
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: sticky;
+      top: 76px;
+      background: var(--paper);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .sidebar-title {
+      font-size: 13px; font-weight: 800; color: var(--muted);
+      letter-spacing: 0.04em; margin: 0 0 10px 6px;
+    }
+    .nav-list {
+      list-style: none; margin: 0; padding: 0;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .nav-list a {
+      display: flex; align-items: center; justify-content: space-between;
+      text-decoration: none; color: var(--ink);
+      font-size: 14px; font-weight: 600;
+      padding: 9px 12px; border-radius: 10px;
+      transition: background 0.15s;
+    }
+    .nav-list a:hover { background: var(--forest-soft); color: var(--forest); }
+    .nav-list a.active {
+      background: var(--forest);
+      color: #fff;
+    }
+    .nav-list a.active .nav-tag {
+      background: rgba(255,255,255,0.22);
+      color: #fff;
+    }
+    .nav-tag {
+      font-size: 11px; padding: 2px 7px;
+      border-radius: 999px; background: var(--paper-2); color: var(--muted);
+    }
+    .mode-switch-btn {
+      margin-top: 12px;
+      width: 100%;
+      cursor: pointer;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 8px 10px;
+      border-radius: 10px;
+      transition: all 0.15s;
+    }
+    .mode-switch-btn:hover { background: var(--paper-2); color: var(--ink); }
+
+    .yt-card {
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      background: #141519;
+      display: flex;
+      flex-direction: column;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .yt-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(47,34,25,0.14); }
+    .yt-thumb-wrap { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: #000; }
+    .yt-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .yt-play-badge {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.28);
+    }
+    .yt-play-circle {
+      width: 58px; height: 58px; border-radius: 999px;
+      background: rgba(200, 85, 61, 0.94); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 800; box-shadow: 0 4px 14px rgba(0,0,0,0.4);
+    }
+    .yt-meta {
+      background: var(--paper);
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+    }
+    .yt-meta h4 { margin: 0 0 4px; font-size: 15px; color: var(--indigo); }
+    .yt-meta p { margin: 0; font-size: 13px; color: var(--muted); }
+    .survey-banner {
+      margin-top: 16px;
+      padding: 16px 18px;
+      border-radius: 14px;
+      border: 2px solid #b5d3c2;
+      background: var(--forest-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .survey-btn {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--forest); color: #fff;
+      text-decoration: none; font-weight: 800; font-size: 14px;
+      padding: 10px 18px; border-radius: 10px;
+      white-space: nowrap;
+    }
+    .survey-btn.amber { background: var(--terracotta); }
+    .survey-btn:hover { opacity: 0.92; }
+
+    /* Cards & Sections */
+    .content { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+    .card {
+      background: var(--paper);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 26px 28px;
+      box-shadow: var(--shadow);
+    }
+    body.paged-mode .content .card { display: none; }
+    body.paged-mode .content .card.page-active {
+      display: block;
+      animation: cardFadeIn 0.2s ease;
+    }
+    @keyframes cardFadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .pager-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: var(--paper);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 20px;
+      box-shadow: var(--shadow);
+    }
+    body.paged-mode .pager-bar { display: flex; }
+    .pager-btn {
+      cursor: pointer;
+      border: 2px solid var(--border);
+      background: var(--paper-2);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 9px 16px;
+      border-radius: 10px;
+      transition: all 0.15s;
+    }
+    .pager-btn.primary {
+      background: var(--forest);
+      border-color: var(--forest);
+      color: #fff;
+    }
+    .pager-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+    .pager-info {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--muted);
+    }
+    .hero {
+      background: linear-gradient(135deg, #fffdf8 0%, #f5ebd7 100%);
+      border-left: 8px solid var(--terracotta);
+    }
+    .hero h2 { margin: 6px 0 10px; font-size: 28px; line-height: 1.3; }
+    .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 13px; font-weight: 700; padding: 4px 12px;
+      border-radius: 999px; border: 1px solid transparent;
+    }
+    .pill.green { background: var(--forest-soft); color: var(--forest); border-color: #b5d3c2; }
+    .pill.red { background: var(--terra-soft); color: var(--terracotta); border-color: #e4b6ab; }
+    .pill.blue { background: var(--indigo-soft); color: var(--indigo); border-color: #b9c8e2; }
+    .pill.amber { background: var(--ochre-soft); color: #9a5b0c; border-color: #ebd09e; }
+
+    .section-head {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+      margin-bottom: 14px; border-bottom: 2px dashed var(--border); padding-bottom: 12px;
+    }
+    .section-head h2 {
+      margin: 0; font-size: 22px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .step-num {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; border-radius: 10px;
+      background: var(--indigo); color: #fff;
+      font-size: 16px; font-weight: 800; flex-shrink: 0;
+    }
+
+    .done-btn {
+      cursor: pointer; border: 2px solid var(--border);
+      background: var(--paper-2); color: var(--ink);
+      font-weight: 700; font-size: 13px; padding: 6px 14px;
+      border-radius: 999px; transition: all 0.15s;
+    }
+    .done-btn.checked { background: var(--forest); border-color: var(--forest); color: #fff; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 780px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } }
+
+    .mini-box {
+      background: var(--bg); border: 1.5px solid var(--border);
+      border-radius: 12px; padding: 14px 16px;
+    }
+    .mini-box h4 { margin: 0 0 6px; font-size: 15px; color: var(--indigo); }
+    .mini-box p { margin: 0; font-size: 14px; color: var(--muted); }
+
+    .shot-frame {
+      margin: 16px 0 8px; border: 2px solid var(--border);
+      border-radius: 14px; overflow: hidden; background: #141519;
+      cursor: zoom-in; position: relative;
+    }
+    .shot-frame img { display: block; width: 100%; height: auto; }
+    .shot-caption { font-size: 13px; color: var(--muted); text-align: center; margin-bottom: 10px; }
+
+    .prompt-box {
+      background: #23262e; color: #f1f3f5;
+      border-radius: 12px; padding: 14px 16px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 13.5px; line-height: 1.6;
+      margin: 10px 0; white-space: pre-wrap; word-break: break-word;
+    }
+    .copy-btn {
+      background: var(--forest); color: #fff;
+      border: none; border-radius: 8px;
+      padding: 8px 14px; font-size: 13px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .copy-btn.secondary { background: var(--indigo); }
+    .copy-btn:hover { opacity: 0.9; }
+
+    .tabs { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+    .tab-btn {
+      cursor: pointer; padding: 10px 18px; border-radius: 12px;
+      border: 2px solid var(--border); background: var(--bg);
+      color: var(--ink); font-size: 15px; font-weight: 700;
+    }
+    .tab-btn.active { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Builders */
+    .builder-grid {
+      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px; margin-bottom: 14px;
+    }
+    @media (max-width: 720px) { .builder-grid { grid-template-columns: 1fr; } }
+    .full-span { grid-column: 1 / -1; }
+    label.field {
+      display: flex; flex-direction: column; gap: 6px;
+      font-size: 13.5px; font-weight: 700;
+    }
+    input[type="text"], select, textarea {
+      font-family: inherit; font-size: 14px;
+      padding: 10px 12px; border: 1.5px solid var(--border);
+      border-radius: 10px; background: #fff; color: var(--ink);
+    }
+    textarea { resize: vertical; min-height: 76px; }
+    .char-counter { font-size: 12.5px; font-weight: 700; }
+    .char-counter.ok { color: var(--forest); }
+    .char-counter.warn { color: var(--terracotta); }
+
+    /* Multi-select Style Chips */
+    .chips-wrap {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px;
+    }
+    .style-chip {
+      cursor: pointer;
+      border: 1.5px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      transition: all 0.15s;
+    }
+    .style-chip.active {
+      background: var(--terracotta);
+      border-color: var(--terracotta);
+      color: #fff;
+    }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { border: 1px solid var(--border); padding: 9px 11px; text-align: left; vertical-align: top; }
+    th { background: var(--paper-2); font-weight: 800; }
+    tr:nth-child(even) td { background: #fcfaf4; }
+
+    .checklist { display: flex; flex-direction: column; gap: 10px; }
+    .check-item {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 10px 14px; background: var(--bg);
+      border: 1.5px solid var(--border); border-radius: 12px; cursor: pointer;
+    }
+    .check-item input { margin-top: 4px; width: 18px; height: 18px; accent-color: var(--forest); }
+
+    .lightbox {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(15, 16, 20, 0.88);
+      display: none; align-items: center; justify-content: center;
+      padding: 24px; cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 95vw; max-height: 90vh; border-radius: 12px; border: 2px solid #fff; }
+
+    .toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--ink); color: #fff;
+      padding: 10px 18px; border-radius: 999px;
+      font-size: 14px; font-weight: 700;
+      opacity: 0; transform: translateY(10px); transition: all 0.2s;
+      pointer-events: none; z-index: 90;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body class="paged-mode">
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-badge">學生實作手冊</span>
+    <h1>Google Flow 議題遊戲前導影片教學</h1>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <span class="progress-label" id="progressLabel">已完成 0 / 6 步驟</span>
+</div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar">
+    <p class="sidebar-title">學習導覽目錄</p>
+    <ul class="nav-list">
+      <li><a href="#showcase-pre">課前暖身｜雙風格示範與報到 <span class="nav-tag">起點</span></a></li>
+      <li><a href="#flow-basics">認識 Google Flow（最新版） <span class="nav-tag">入門</span></a></li>
+      <li><a href="#intro">課前 4 條省點數守則 <span class="nav-tag">必讀</span></a></li>
+      <li><a href="#step1">步驟 1｜劇本與風格設定 <span class="nav-tag">規劃</span></a></li>
+      <li><a href="#sb-builder">工具 ①｜Gemini 分鏡表產生器 <span class="nav-tag">企劃</span></a></li>
+      <li><a href="#step2">步驟 2｜建立角色與固定音色 <span class="nav-tag">角色</span></a></li>
+      <li><a href="#step3">步驟 3｜準備靜態畫面素材 <span class="nav-tag">選用</span></a></li>
+      <li><a href="#step4">步驟 4｜決定靜態或影片輸出 <span class="nav-tag">製作</span></a></li>
+      <li><a href="#builder">工具 ②｜單鏡 Prompt 整理器（選用） <span class="nav-tag">輔助</span></a></li>
+      <li><a href="#flow-agent">工具 ③｜Flow Agent 代理人 <span class="nav-tag">協作</span></a></li>
+      <li><a href="#scenebuilder">工具 ④｜Flow 場景組接器 <span class="nav-tag">組接</span></a></li>
+      <li><a href="#step5">步驟 5｜下載與品質檢查 <span class="nav-tag">驗收</span></a></li>
+      <li><a href="#step6">步驟 6｜剪輯、字卡與配樂 <span class="nav-tag">組裝</span></a></li>
+      <li><a href="#storyboard">《碧海島》17 鏡全表 <span class="nav-tag">範例</span></a></li>
+      <li><a href="#checklist">交片前自我檢核表 <span class="nav-tag">Check</span></a></li>
+    </ul>
+    <button type="button" class="mode-switch-btn" id="modeSwitchBtn">切換為：全部展開瀏覽</button>
+</aside>
+
+  <main class="content">
+    <!-- Page 1: Pre-class Demo Showcase + Pre-test Survey -->
+    <section class="card" id="showcase-pre" style="border-left: 8px solid var(--terracotta);">
+      <div class="section-head">
+        <h2><span class="step-num" style="background:var(--terracotta);">★</span> 課前暖身：上完課能做到什麼程度？先看兩支《碧海島》不同風格示範！</h2>
+      </div>
+      <p style="margin-top:0;">
+        同一份議題遊戲劇本，只要在 <strong>Google Flow</strong> 切換不同「風格前綴」，就能做出截然不同的視覺氛圍。先點開下面兩支完整成品看看今天結束後你們這組也能達成的效果：
+      </p>
+      <div class="grid-2" style="margin-top:12px;">
+        <a class="yt-card" href="https://youtu.be/ud3TswzfRf8?si=bditgdAbO5rU8TSi" target="_blank" rel="noopener">
+          <div class="yt-thumb-wrap">
+            <img src="https://img.youtube.com/vi/ud3TswzfRf8/hqdefault.jpg" alt="《碧海島》示範影片 A" />
+            <div class="yt-play-badge"><span class="yt-play-circle">▶</span></div>
+          </div>
+          <div class="yt-meta">
+            <h4>示範版本 A｜《碧海島》風格一（點擊前往 YouTube 觀看 ↗）</h4>
+            <p>觀察重點：固定角色外觀、台灣腔口白與角色名牌字卡的節奏配合。</p>
+          </div>
+        </a>
+        <a class="yt-card" href="https://youtu.be/aMh-fEedhfY?si=22oCNjhAs7edgqNA" target="_blank" rel="noopener">
+          <div class="yt-thumb-wrap">
+            <img src="https://img.youtube.com/vi/aMh-fEedhfY/hqdefault.jpg" alt="《碧海島》示範影片 B" />
+            <div class="yt-play-badge"><span class="yt-play-circle">▶</span></div>
+          </div>
+          <div class="yt-meta">
+            <h4>示範版本 B｜《碧海島》風格二（點擊前往 YouTube 觀看 ↗）</h4>
+            <p>觀察重點：不同美術風格下，如何用四幕結構與片尾投票邀請玩家加入。</p>
+          </div>
+        </a>
+      </div>
+
+      <div class="survey-banner">
+        <div>
+          <strong style="font-size:15.5px; color:var(--forest);">🎬 開拍前先領「導演通行證」（約 1 分鐘）</strong>
+          <p style="margin:4px 0 0; font-size:13.5px; color:var(--ink);">
+            這是開拍報到與殺青打卡共用的同一份表單，請分兩次填寫：現在選「<strong>🎬 開拍前報到</strong>」完成課前報到；作品完成後再回來選「<strong>🏆 殺青了！交片打卡</strong>」。兩次都必填「<strong>同一組學號</strong>」，請確認數字完全一致，老師才能在回覆紀錄中比對前後資料。
+          </p>
+        </div>
+        <a class="survey-btn" href="https://docs.google.com/forms/d/14okNgL1zLvaD4WYZ07FmVHZb5rE5it5P8qDZBvdFOaU/viewform" target="_blank" rel="noopener">開拍前報到｜共用表單 ↗</a>
+      </div>
+
+      <div class="survey-banner" style="background:var(--indigo-soft); border-color:#b9c8e2; margin-top:12px;">
+        <div>
+          <strong style="font-size:15.5px; color:var(--indigo);">📌 115-1 期末遊戲專題｜班級 Padlet 成果牆（各組派代表上傳）</strong>
+          <p style="margin:4px 0 0; font-size:13.5px; color:var(--ink);">
+            各組完成前導影片後，請派一位代表將成品上傳到班級 Padlet 分享牆，供全班互相觀摩投票！
+          </p>
+        </div>
+        <a class="survey-btn" style="background:var(--indigo);" href="https://padlet.com/yimeiccu1/115-1-s026d8mwovbl9t8a9pga" target="_blank" rel="noopener">開啟班級 Padlet ↗</a>
+      </div>
+    </section>
+
+    <!-- Section 0: What is Google Flow (Dec 2026 Latest) -->
+    <section class="card" id="flow-basics" style="border-left: 8px solid var(--ochre);">
+      <div class="section-head">
+        <h2><span class="step-num" style="background:var(--ochre);">0</span> 認識 Google Flow：它能做什麼？在 Google 生態系是什麼定位？</h2>
+      </div>
+      <p style="margin-top:0;">
+        如果你是第一次打開 <a href="https://flow.google.com/" target="_blank" rel="noopener"><strong>Google Flow</strong></a>（<code>flow.google.com</code>），可以把它想成 <strong>Google 官方的「AI 視聽製片廠」</strong>。它把 Google DeepMind 最新的生圖模型、生影模型、固定角色與語音系統整合在同一個瀏覽器工作區（也提供 iOS / Android App），讓創作者不用寫程式就能從頭到尾完成一部短片。
+      </p>
+
+      <div class="grid-3" style="margin:14px 0;">
+        <div class="mini-box">
+          <h4>1. Gemini（企劃與分鏡大腦）</h4>
+          <p>負責發想議題衝突、覆蓋四大遊戲支柱（故事背景、登場人物、遊戲流程、遊戲目標），並產出 16～17 鏡分鏡表。</p>
+        </div>
+        <div class="mini-box" style="border-color:var(--ochre); background:var(--ochre-soft);">
+          <h4 style="color:#9a5b0c;">2. Google Flow（AI 視聽製片廠）</h4>
+          <p><strong>核心製片工具！</strong>在角色、圖片與影片工作區準備素材；影片可用角色與語音參照，也可用首尾影格控制畫面。每次生成前以當下介面顯示的模型、片長與點數為準。</p>
+        </div>
+        <div class="mini-box" style="border-color:var(--forest); background:var(--forest-soft);">
+          <h4 style="color:var(--forest);">3. Google Vids（<code>vids.new</code> 雲端剪輯）</h4>
+          <p><strong>純 Google 收尾！</strong>免裝軟體，直接匯入 Flow 影片，疊加片頭標題、角色字卡、統一配樂與片尾投票卡並匯出 MP4。</p>
+        </div>
+      </div>
+
+      <p style="margin:12px 0 8px;"><strong>在 Flow 裡選擇工作模式：</strong>模型名稱、可用長度、解析度與點數會因帳號和介面更新而不同，請以設定面板當下顯示內容為準。</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>用途</th>
+              <th>工作方式</th>
+              <th>操作重點</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>角色定妝／首幀生圖</strong></td>
+              <td><strong>角色與圖片</strong></td>
+              <td>先建立角色外觀，再到角色詳細資料設定名稱與語音；圖片模式產生分鏡首圖，檢查通過後再引用。範例帳號建立角色時顯示 Nano Banana 3，請依自己的選單操作。</td>
+            </tr>
+            <tr>
+              <td><strong>說話與旁白影片</strong></td>
+              <td><strong>Video → Ingredients（素材）</strong></td>
+              <td>把角色和單一說話者的 Voice 加入素材，再於提示詞指定角色與音色。此工作流適合角色說話和旁白；範例帳號顯示 Omni 1.2 Flash。</td>
+            </tr>
+            <tr>
+              <td><strong>無對白空景／轉場</strong></td>
+              <td><strong>Video → Frames（影格）</strong></td>
+              <td>指定 Start 首幀，可選擇加入 End 尾幀，控制轉場方向與構圖；用於無對白空景或需要首尾畫面銜接的鏡頭。選好後仍要檢查目前選取的模型與生成費用。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin:10px 0 0; font-size:13.5px; color:var(--muted);">
+        <strong>點數提醒：</strong>提交前確認畫面上的生成數量（建議教學先選 <code>x1</code>）與點數估算。不同模式、模型、畫質和帳號方案可能有不同費用；圖片與影片都依介面即時顯示為準。
+      </p>
+    </section>
+
+    <!-- Hero / Rules -->
+    <section class="card hero" id="intro">
+      <div class="pill-row">
+        <span class="pill green">官方網站：flow.google.com</span>
+        <span class="pill blue">Flow 示範專案：碧海島-2D設計</span>
+        <span class="pill amber">純網頁操作，免寫程式</span>
+      </div>
+      <h2>照著做，用 Google Flow 完成你的議題遊戲前導片！</h2>
+      <p style="margin:0 0 16px; color:var(--muted);">
+        本教學以《碧海島》（2D 設計版）為示範，帶你從 <strong>Gemini 企劃分鏡</strong>出發，再進入 <strong>Google Flow</strong> 建立角色與語音、生成首幀和分鏡影片，最後用 Google Vids 或其他剪輯工具加上片頭標題、角色字卡與配樂。
+      </p>
+      <div class="grid-2">
+        <div class="mini-box">
+          <h4>1. 永遠檢查生成數量 = x1</h4>
+          <p>生成前查看數量選項與右側點數估算；本教學示範先選 <strong>x1</strong>，實際預設值依畫面為準。</p>
+        </div>
+        <div class="mini-box">
+          <h4>2. 先審圖，再開拍</h4>
+          <p>先生成並檢查角色定妝與分鏡圖片，再把核准的圖片帶入影片；提交前先看 Flow 顯示的點數估算。</p>
+        </div>
+        <div class="mini-box">
+          <h4>3. 依秒數控制對白長度</h4>
+          <p>台詞長度要配合片長，短句較容易完整呈現。範例分鏡建議每秒約 3 個中文字作為初估，實際請播放檢查，必要時加長或拆鏡。</p>
+        </div>
+        <div class="mini-box">
+          <h4>4. 關掉 AI 內建背景音樂</h4>
+          <p>提示詞尾端一律加 <code>no background music</code>，最後在剪輯軟體放同一首配樂才連貫。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Step 1 -->
+    <section class="card" id="step1">
+      <div class="section-head">
+        <h2><span class="step-num">1</span> 規劃 4 幕劇本並鎖定視覺風格</h2>
+        <button class="done-btn" data-step="step1">標記此步驟完成</button>
+      </div>
+      <p>開啟 <a href="https://flow.google.com/" target="_blank" rel="noopener">Google Flow</a>，進入實際示範專案 <code>碧海島-2D設計</code>。下方以島上生態清潔費爭議作例，建議讓影片具備<strong>「四大遊戲支柱」</strong>，並使用 <strong>工具 ①</strong> 請 Gemini 先用「電影預告口語風格」產出完整分鏡表：</p>
+      <div class="grid-2" style="margin-top:12px;">
+        <div class="mini-box">
+          <h4>第一、二幕：故事背景與政策衝突（鏡 01–06）</h4>
+          <p><strong>支柱 1 故事背景 ＋ 支柱 2 登場人物：</strong>世界觀建立（疊加遊戲標題）→ 呈現危機 → 拋出爭議政策或規則。</p>
+        </div>
+        <div class="mini-box">
+          <h4>第三、四幕：玩法抉擇與目標號召（鏡 07–17）</h4>
+          <p><strong>支柱 3 遊戲流程 ＋ 支柱 4 遊戲目標：</strong>3–4 位角色輪流表態（配角色字卡）→ 快剪交鋒 → 核心提問與邀請玩家投票。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tool 1: Gemini Storyboard Generator -->
+    <section class="card" id="sb-builder" style="border-left: 8px solid var(--forest);">
+      <div class="section-head">
+        <h2>工具 ①｜分鏡表企劃產生器（複製後貼給 Gemini 生成分鏡表）</h2>
+      </div>
+      <p style="margin-top:0; color:var(--muted);">還沒有分鏡表嗎？填入遊戲設定，複製下方指令貼給 <strong>Gemini</strong>，一次產出分鏡表、每鏡預計成品與畫面 Prompt，以及角色設定卡。<strong>全片風格在此決定一次</strong>，Gemini 會把它沿用到每鏡 Prompt；後面的工具②不再另選風格。</p>
+      <div class="builder-grid">
+        <label class="field">
+          遊戲名稱與副標
+          <input type="text" id="sbTitle" value="《60元之後》誰來買單？" />
+        </label>
+        <label class="field">
+          畫面比例（橫式 / 直式）
+          <select id="sbRatio">
+            <option value="16:9 橫式（Landscape｜簡報投影／YouTube）">16:9 橫式（Landscape）</option>
+            <option value="9:16 直式（Portrait｜手機 Reels／Shorts）">9:16 直式（Portrait）</option>
+          </select>
+        </label>
+        <label class="field">
+          單鏡預設片長
+          <select id="sbSec">
+            <option value="約 4 秒（依 Flow 可選片長調整）">約 4 秒（短句，生成前確認片長選單）</option>
+            <option value="約 8 秒（依 Flow 可選片長調整）">約 8 秒（中短句，生成前確認片長選單）</option>
+            <option value="約 10 秒（依 Flow 可選片長調整）">約 10 秒（較長段落，生成前確認片長選單）</option>
+          </select>
+        </label>
+        <div class="field full-span">
+          <span style="font-size:13.5px; font-weight:700; display:block; margin-bottom:6px;">預設視覺風格（可自由輸入，或點下方標籤多選）</span>
+          <input type="text" id="sbStyleText" style="width:100%;" value="2D flat illustration, clean editorial shapes, consistent character design, warm coastal colors" />
+          <div class="chips-wrap" id="sbStyleChips">
+            <button type="button" class="style-chip" data-key="papercraft" data-en="Tactile cardboard papercraft stop-motion miniature diorama" data-zh="厚卡紙微縮紙雕">厚卡紙微縮紙雕</button>
+            <button type="button" class="style-chip" data-key="ghibli" data-en="Ghibli-inspired warm hand-painted anime aesthetic" data-zh="吉卜力感暖色手繪">吉卜力感暖色手繪</button>
+            <button type="button" class="style-chip" data-key="clay" data-en="handcrafted claymation stop-motion animation" data-zh="定格黏土動畫">定格黏土動畫</button>
+            <button type="button" class="style-chip" data-key="lego" data-en="miniature LEGO brick diorama photography" data-zh="樂高積木微縮">樂高積木微縮</button>
+            <button type="button" class="style-chip" data-key="watercolor" data-en="soft watercolor picture-book illustration style" data-zh="水彩繪本插畫風">水彩繪本插畫風</button>
+            <button type="button" class="style-chip" data-key="flat2d" data-en="clean 2D flat vector editorial illustration" data-zh="2D 扁平向量插畫">2D 扁平向量插畫</button>
+            <button type="button" class="style-chip" data-key="pixar" data-en="Pixar-style warm 3D stylized rendering" data-zh="皮克斯感 3D 動畫">皮克斯感 3D 動畫</button>
+            <button type="button" class="style-chip" data-key="amber" data-en="warm amber studio lighting" data-zh="暖琥珀棚拍光">暖琥珀光影</button>
+            <button type="button" class="style-chip" data-key="dof" data-en="shallow depth of field" data-zh="微距淺景深">微距淺景深</button>
+            <button type="button" class="style-chip active" data-key="coastal2d" data-en="2D flat illustration, clean editorial shapes, consistent character design, warm coastal colors" data-zh="2D 扁平插畫、俐落編輯式造型、角色造型一致、溫暖海岸配色">碧海島 2D（示範同款）</button>
+          </div>
+        </div>
+        <label class="field full-span">
+          核心議題、場景與爭議政策（1～2 句說明）
+          <textarea id="sbIssue">背景是一座觀光過載的火山小島「碧海島」。面對海岸垃圾與潮間帶破壞，政府宣布向每位遊客徵收 60 元登島生態清潔費，引發島上各方爭論。</textarea>
+        </label>
+        <label class="field full-span">
+          主要角色與各自立場（3～4 位）
+          <textarea id="sbRoles">1. 小嶼（生態志工）：擔心環境撐不住，但懷疑 60 元是否真能救海。
+2. 阿海（民宿業者）：擔心再收費客人不來，影響生計。
+3. 大學生遊客：質疑只是看海憑什麼另外收錢。
+4. 阿嬤（在地居民）：被觀光機車與廢氣困擾，希望人少一點生活才安靜。</textarea>
+        </label>
+        <label class="field full-span">
+          角色外觀偏好或限制（選填；可寫年齡、髮型、服裝、配件、不可更動的特徵）
+          <textarea id="sbAppearance" placeholder="例如：小嶼約 19 歲、短黑髮、橘色救生背心；阿海約 45 歲、深藍圍裙；不要制服、不要品牌標誌。留白時請 Gemini 依角色身分提出設計。"></textarea>
+        </label>
+      </div>
+      <div class="prompt-box" id="sbOutput"></div>
+      <button class="copy-btn secondary" data-copy="sbOutput">一鍵複製給 Gemini 產出角色卡與分鏡表</button>
+    </section>
+
+    <!-- Step 2 -->
+    <section class="card" id="step2">
+      <div class="section-head">
+        <h2><span class="step-num">2</span> 建立角色，再指定固定音色</h2>
+        <button class="done-btn" data-step="step2">標記此步驟完成</button>
+      </div>
+      <p>新版角色建立分成「外觀」與「音色」兩段。進入專案後按頂端 <strong><code>＋ Add media</code> → <code>Create character</code></strong>（或左側 <code>Characters</code> → <code>New Character</code>），選一張範例卡或自己輸入角色提示，再按 <code>＋</code> 從專案加入參考圖，選模型後產生角色圖。生成後替角色命名，開啟角色資料選 <strong><code>Select a voice</code></strong>；可用預設音色，或建立自訂聲音，再按 <code>Add to Character</code>、<code>Done</code>。角色建立畫面本身不一定顯示語音欄位，請在角色生成後的角色資料中綁定。</p>
+      <p class="mini-box"><strong>《碧海島》例：</strong>角色「阿嬤」綁定「阿嬤語音」，「小嶼」綁定「小嶼語音」；旁白另用「旁白語音」。同一角色後續各鏡都引用同一角色與同一音色，避免外觀和聲線漂移。自訂語音可在提示框按 <code>＋ → Voices → Create New Voice</code>，選基礎音色並寫聲音風格；目前 Flow 只能在「影片 → Ingredients」模式使用語音參考。</p>
+      <div class="shot-frame" data-zoom="images/real_01_character_model.png">
+        <img src="images/real_01_character_model.png" alt="Google Flow 新版 New character 建立角色畫面與模型選單" />
+      </div>
+      <div class="shot-caption">實際介面截圖｜角色建立頁先寫外觀提示、選模型、加入參考圖；先產生角色，之後再到角色資料指定固定音色</div>
+      <p>下面是<strong>通用發音底稿</strong>，適合不同角色使用，不預設性別、年齡或情緒。若角色需要特定音高、成熟度或情緒，再依角色設定自行補充；同一角色跨鏡請沿用同一個 Voice。</p>
+      <div class="prompt-box" id="p-voice-style">Taiwan Mandarin with natural Taipei pronunciation. Avoid retroflex initials (zh, ch, sh, r) and Beijing-style erhua. Use clear articulation and natural conversational pacing.</div>
+      <button class="copy-btn" data-copy="p-voice-style">複製通用台灣國語音色底稿</button>
+    </section>
+
+    <!-- Step 3 -->
+    <section class="card" id="step3">
+      <div class="section-head">
+        <h2><span class="step-num">3</span> 依分鏡準備靜態畫面素材</h2>
+        <button class="done-btn" data-step="step3">標記此步驟完成</button>
+      </div>
+      <p>先完成工具①的分鏡表，再看每列的「預計成品」決定要不要生靜態圖。<strong>不必每一鏡都先做一張圖</strong>：靜態概念圖只在需要確認角色造型、場景美術或提供影片參考時製作；若該鏡要做影片，直接到步驟四選影片模式也可以。</p>
+      <div class="grid-3" style="margin:12px 0;">
+        <div class="mini-box"><h4>角色／場景參考圖</h4><p>用 <code>Image</code> 產生定妝或背景素材，審核後存進專案；之後可在 Ingredients 加為參考。這是可重用素材，不等於每鏡必做的首幀。</p></div>
+        <div class="mini-box"><h4>影片的首幀／尾幀</h4><p>只有選步驟四的 <code>Frames</code> 影片路徑時，才需要在影片設定中指定 <code>Start</code>；要控制結尾才加 <code>End</code>。可重用已生成的靜態圖，也可直接選專案現有圖片。</p></div>
+        <div class="mini-box"><h4>最後成品是靜態畫面</h4><p>標題卡、投票卡或單張插圖可保留為圖片，放進 Google Vids 或其他剪輯工具組片；不需要為了讓它動起來而再生成影片。</p></div>
+      </div>
+      <p class="mini-box">圖片若會用於影片，先用分鏡鏡號整理，例如 <code>09_阿嬤參考圖</code>、<code>03_start</code>、<code>03_end</code>。圖片配額與費用依帳號當下 Flow 顯示與官方說明為準。</p>
+    </section>
+
+    <!-- Step 4 -->
+    <section class="card" id="step4">
+      <div class="section-head">
+        <h2><span class="step-num">4</span> 依分鏡決定靜態或影片輸出</h2>
+        <button class="done-btn" data-step="step4">標記此步驟完成</button>
+      </div>
+      <p>回到分鏡表，先按每鏡要交出的成品選路徑。靜態圖不必進影片生成；影片才需要選 <code>Ingredients</code> 或 <code>Frames</code>。在提示框底部點設定膠囊（例如 <code>Video · 720p · 7s · x1</code>），核對模式、比例、模型、畫質、片長、張數與點數，再送出。</p>
+      <div class="grid-3" style="margin:12px 0 18px;">
+        <div class="mini-box"><h4>① 只要靜態圖</h4><p>在 <code>Image</code> 產生插圖或卡片，審核後交給剪輯軟體排入成片。到這裡即可，不要再做影片。</p></div>
+        <div class="mini-box"><h4>② 人物說話／旁白影片</h4><p>選 <code>Video → Ingredients</code>，加入本鏡角色與單一 Voice。需要時再附角色圖或場景圖；這條路徑不要求 Start／End 首尾幀。</p></div>
+        <div class="mini-box"><h4>③ 要控制影片首尾畫面</h4><p>選 <code>Video → Frames</code>，加入 <code>Start</code> 首幀，只有需要指定結尾構圖時才加 <code>End</code>。此教學把它用於無對白鏡頭；需要固定音色時改走 Ingredients。</p></div>
+      </div>
+      <div class="table-wrap" style="margin-bottom:16px;">
+        <table>
+          <thead>
+            <tr>
+              <th>模式／模型</th>
+              <th>模型能力（依帳號可用選項）</th>
+              <th>畫面比例</th>
+              <th>適用情境</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Omni 1.2 Flash（素材 / 影格）</strong></td>
+              <td>依設定面板片長滑桿與目前方案而定；先看預估點數，不以本教學範例秒數推算</td>
+              <td><code>16:9</code> 橫式 / <code>9:16</code> 直式</td>
+              <td>人物對白、旁白、音效；素材模式可加入固定角色與單一語音參考。</td>
+            </tr>
+            <tr>
+              <td><strong>Veo 3.1 Lite（若選單提供）</strong></td>
+              <td>官方列出影格模式 4／6／8 秒；素材模式 8 秒</td>
+              <td><code>16:9</code> 橫式 / <code>9:16</code> 直式</td>
+              <td>素材模式不支援語音參考；適合無對白鏡頭與首尾幀轉場。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="shot-frame" data-zoom="images/real_02_video_settings.png">
+        <img src="images/real_02_video_settings.png" alt="Google Flow 2026年12月最新版影片模式設定面板實際截圖" />
+      </div>
+      <div class="shot-caption">實際介面截圖｜可以切換 <code>Frames / Ingredients</code>、<code>16:9 / 9:16</code>、畫質、片長與 <code>x1–x4</code>；每次檢查張數與預估點數，預設值會因專案設定而異</div>
+
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="tabA">策略 A｜人物講話或旁白（素材 Ingredients）</button>
+        <button class="tab-btn" data-tab="tabB">策略 B｜無對白空景／動作（影格 Frames）</button>
+      </div>
+
+      <div class="tab-panel active" id="tabA">
+        <p><span class="pill blue">有對白／旁白</span> 選 <strong><code>Video → Ingredients</code></strong>，用提示框的 <code>＋ → Characters</code> 加入角色，再用 <code>＋ → Voices</code> 加入固定音色。每一鏡只放該鏡的說話者與一段台詞；旁白鏡用旁白音色，畫面描述明確寫「畫外旁白」。舊專案有可用的角色或語音資產時，也可用提示框的 <code>@</code> 搜尋名稱。</p>
+        <div class="mini-box"><strong>《碧海島》鏡 09：</strong>Ingredients 加入 <code>阿嬤</code> 角色與 <code>阿嬤語音</code>；提示詞描述巷弄構圖、推菜車、機車向前行和台詞「人少一點，生活才安靜。」畫外旁白鏡則改用 <code>旁白語音</code>，不要把旁白誤寫成畫面人物開口。</div>
+      </div>
+
+      <div class="tab-panel" id="tabB">
+        <p><span class="pill amber">要控制構圖／轉場</span> 選 <strong><code>Video → Frames</code></strong>，按 <code>Start</code> 加首幀；若要規定結尾構圖，再按 <code>End</code> 加尾幀。提示詞只描述兩幀之間的運鏡、動作和環境音。沒有台詞的鏡頭加上 <code>nobody speaks, no spoken dialogue</code>。若分鏡同時要求精準首尾構圖及固定角色音色，拆成兩個鏡頭處理。</p>
+        <div class="mini-box"><strong>《碧海島》鏡 03：</strong>Start 放已審核的垃圾桶首幀；若結尾也要精準控制，再用 End 選垃圾落入海浪後的尾幀。提示詞明確寫「從沙灘向下滾入海浪，絕不從海上沖回沙灘」，並指定無人說話。</div>
+      </div>
+      <p class="mini-box"><strong>接下來：</strong>工具①產出的單鏡畫面 Prompt 可直接貼到 Flow；工具②只是選用的文字整理器，並非生成前必做步驟。真正送出圖片或影片生成，是在 Flow 介面完成。</p>
+    </section>
+
+    <!-- Tool 2: Optional Single-shot Prompt Helper -->
+    <section class="card" id="builder" style="border-left: 8px solid var(--indigo);">
+      <div class="section-head">
+        <h2>工具 ②｜單鏡 Prompt 整理器（選用）</h2>
+      </div>
+      <p>這是<strong>影片鏡頭用的文字整理器</strong>，只整理文字，不會生圖或生影片。工具①已替每鏡產出完整英文畫面提示時，直接把那段貼到 Flow 即可，工具②可以跳過。若要把該鏡的畫面提示、台詞與音色要求合併成一段才使用：填完後按「複製」，再貼到 Flow 底部提示框；模式、比例、片長與張數仍要在 Flow 設定面板中另外選好。</p>
+      <div class="builder-grid">
+        <label class="field">
+          1. 本鏡輸出方式（照分鏡表選）
+          <select id="bMode">
+            <option value="ingredients">策略 A｜人物講話／旁白（素材 Ingredients）</option>
+            <option value="frames">策略 B｜無對白空景／動作（影格 Frames）</option>
+          </select>
+        </label>
+        <label class="field">
+          2. 本鏡片長（填分鏡表的秒數，並同步 Flow 設定）
+          <input type="number" id="bDuration" min="4" max="15" step="1" value="7" />
+          <span style="font-size:12px;color:var(--muted);">填這一鏡分鏡表上的秒數，再到 Flow 設定面板選相同片長；模型可用秒數依帳號顯示為準。</span>
+        </label>
+        <label class="field">
+          3. 說話角色／固定音色（Ingredients；Frames 留空）
+          <input type="text" id="bSpeaker" value="@角色名稱；@Voice: 音色名稱" />
+          <span style="font-size:12px;color:var(--muted);">旁白鏡填「畫外旁白；@Voice: 旁白音色名稱」；沒有對白或使用 Frames 時留空。</span>
+        </label>
+        <label class="field">
+          4. 本鏡台詞（無對白鏡可留空）
+          <input type="text" id="bLine" value="" placeholder="貼入分鏡表這一鏡的台詞" />
+          <span class="char-counter ok" id="lineCounter">字數只是口白長度參考，請聽審實際生成結果</span>
+        </label>
+        <label class="field full-span">
+          5. 本鏡畫面與動作提示（貼工具①這一列的英文 Prompt）
+          <textarea id="bAction" style="width:100%;min-height:100px;" placeholder="貼入分鏡表這一鏡的英文畫面與動作 Prompt；其中已包含工具①設定的全片風格"></textarea>
+        </label>
+      </div>
+      <div class="prompt-box" id="bOutput"></div>
+      <button class="copy-btn" data-copy="bOutput">複製整理好的單鏡 Prompt</button>
+    </section>
+
+    <!-- Flow Agent -->
+    <section class="card" id="flow-agent" style="border-left:8px solid var(--ochre);">
+      <div class="section-head">
+        <h2>工具 ③｜用 Google Flow Agent 協作，不必一開始就叫它生成</h2>
+      </div>
+      <p>在專案底部提示框啟用 <strong><code>Agent</code></strong>；想看完整對話就按展開圖示開啟代理人側欄。先請它讀懂現有專案、分鏡和角色資產，要求「先規劃與寫提示，不要生成」，確認內容後再決定哪些鏡頭需要生圖或影片。你可以在對話中指出修正，讓它引用專案內已命名的角色、場景或圖片。</p>
+      <div class="mini-box" style="margin:12px 0;">
+        <strong>《碧海島》代理人起手式（只規劃，不生成）：</strong>
+        <div class="prompt-box" id="p-flow-agent">請先查看這個專案中的角色、場景與既有素材，依《碧海島》分鏡表逐鏡整理：鏡號、預計成品（靜態圖片／Ingredients 影片／Frames 影片／後製字卡）、需要引用的角色／語音／圖片、繁中台詞、英文畫面提示；只有影片鏡才列建議秒數與 Flow 模式。不要預設每鏡都要生圖或影片，也不要要求每支影片都先做首尾幀。這一輪只做規劃與提示詞，不要產生任何圖片或影片。</div>
+        <button class="copy-btn" data-copy="p-flow-agent">複製 Flow Agent 規劃指令</button>
+      </div>
+      <p><strong>確認分鏡後逐鏡請它執行：</strong>例如「請依第 09 鏡，引用 <code>@阿嬤</code> 與 <code>@Voice: 阿嬤語音</code>，用 Ingredients、16:9、x1 建立 7 秒影片；台詞為『人少一點，生活才安靜。』先告訴我模型和預估點數，等我確認後才生成。」生成一鏡、檢查一鏡；旁白鏡改引用固定的旁白音色。不要同時塞入多個說話者的語音參考。</p>
+      <div class="grid-2" style="margin:12px 0;">
+        <div class="mini-box">
+          <h4>先讓 Agent 做不扣點的規劃</h4>
+          <p>聊天詢問本身不扣 Flow 點數；請它拆分鏡頭、改善提示、提出風格版本或整理素材。請先確認生成模式和數量，再決定要不要產生媒體。</p>
+        </div>
+        <div class="mini-box">
+          <h4>保留生成前確認</h4>
+          <p>代理人設定中把「生成前需確認」設為 <strong>一律</strong>，並把預設影片張數設為 <strong>x1</strong>。不要選「永不」：該設定會讓 Agent 自動生成並扣點。Agent 生成的媒體會直接存進目前開啟的專案。</p>
+        </div>
+      </div>
+      <p>也可以在 Agent 設定的「記憶」寫入全片畫風、人物固定特徵、台詞語言和禁用事項；只有想生成素材時才批准。官方說明：<a href="https://support.google.com/flow/answer/17093911" target="_blank" rel="noopener">使用 Google Flow Agent</a>。</p>
+    </section>
+
+    <!-- Flow Scenebuilder -->
+    <section class="card" id="scenebuilder" style="border-left:8px solid var(--forest);">
+      <div class="section-head">
+        <h2>工具 ④｜Flow 的 Scene 與 Scenebuilder 怎麼用？</h2>
+      </div>
+      <p>Flow 裡的 <strong>Scene</strong> 有兩個常見意思：分鏡表中的「場景」是故事發生地點與畫面環境（例如碧海島巷弄、海堤）；專案左側的 <code>Scenes</code> 是可整理、重用的場景資產。<strong>Scenebuilder（場景組接器）</strong>則是把多個已生成影片片段排成一段故事的工具，並非另一種影片模型。</p>
+      <ol>
+        <li>在專案媒體格找到要用的影片，將游標移到影片上，開啟 <code>More</code>（三點）→ <code>Add to Scene</code>。</li>
+        <li>逐一把分鏡影片加入同一個 Scene；在 Scenebuilder 拖曳片段排序，並用片段兩側控制點修剪開頭與結尾。</li>
+        <li>播放預覽整段順序，確認鏡頭銜接與時長，再下載組好的 Scene。</li>
+      </ol>
+      <p>Flow SceneBuilder 適合做鏡頭排序、簡單裁頭尾、預覽及下載。若要加片頭／片尾卡、角色姓名字幕、轉場、統一配樂或調整旁白音量，下載後再用 <a href="https://vids.new/" target="_blank" rel="noopener">Google Vids</a> 做完整後製；不要假設組接器有完整多軌音訊或字幕時間軸。</p>
+      <p><a href="https://support.google.com/flow/answer/16935718" target="_blank" rel="noopener">Google Flow：編輯影片與建立場景</a></p>
+    </section>
+
+    <!-- Step 5 -->
+    <section class="card" id="step5">
+      <div class="section-head">
+        <h2><span class="step-num">5</span> 檢查生成歷程並下載鏡頭素材</h2>
+        <button class="done-btn" data-step="step5">標記此步驟完成</button>
+      </div>
+      <p>點開生成完成的影片可播放並查看 <code>History</code>：歷程保留舊版本、參考素材與提示詞。確認畫面與音訊合格後，在影片右上 <code>More → Download media</code> 選當下可用的下載畫質。Flow 畫面顯示的 <code>360p</code>、<code>720p</code>、升頻或高畫質選項會依模型和方案變動。下載後按分鏡鏡號整理檔名（如 <code>02.mp4</code>、<code>09.mp4</code>），實播檢查台詞有沒有念完、聲音是否清楚、人物／動作有沒有穿幫。</p>
+      <p class="mini-box"><strong>碧海島 2D 畫面檢查：</strong>同一角色跨鏡沿用角色資產與衣著設定；海岸、老街和民宿保持同一套線條、配色和背景畫法。字卡和標題留到後製疊加，避免生成文字變形。</p>
+    </section>
+
+    <!-- Step 6 -->
+    <section class="card" id="step6">
+      <div class="section-head">
+        <h2><span class="step-num">6</span> 用 Google Vids（<code>vids.new</code>）完成後製</h2>
+        <button class="done-btn" data-step="step6">標記此步驟完成</button>
+      </div>
+      <p>先在 Flow 的 <strong>Scenebuilder</strong> 排序並修剪各鏡，下載整段 Scene 作為初剪；若需字幕、角色名牌、片頭片尾、音樂和更精細的剪輯，再開 <a href="https://vids.new/" target="_blank" rel="noopener"><strong><code>vids.new</code></strong></a> 匯入影片完成後製。Vids 功能與學校帳號權限可能不同，若無法使用，請改用課堂指定的剪輯工具。</p>
+      <div class="grid-2" style="margin:12px 0;">
+        <div class="mini-box">
+          <h4>1. 匯入 Flow 片段與設定畫布</h4>
+          <p>匯入 Scene 成片或個別鏡頭，依分鏡順序排在時間軸並確認比例（<code>16:9</code> 或 <code>9:16</code>）。</p>
+        </div>
+        <div class="mini-box">
+          <h4>2. 疊加片頭標題與角色繁中字卡</h4>
+          <p>在鏡 01 開頭疊加遊戲標題（淡入進場）；在鏡 04、07、08、09、10 左上角加上角色名牌文字框。</p>
+        </div>
+        <div class="mini-box">
+          <h4>3. 省點數快剪（鏡 11）</h4>
+          <p>從已下載的片段取代表畫面剪成快剪，長度依旁白節奏調整；反覆檢視鏡頭接點與音訊，不要讓台詞被切斷。</p>
+        </div>
+        <div class="mini-box">
+          <h4>4. 統一配樂與匯出 MP4</h4>
+          <p>加入一條內建免版稅純音樂貫穿全片（有人講話時調低背景音量），最後接上立場投票卡與結尾邀請卡，匯出為 <strong>MP4</strong> 交作業！</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Storyboard Table -->
+    <section class="card" id="storyboard">
+      <div class="section-head">
+        <h2>《碧海島》完整 17 鏡示範分鏡總表</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>鏡號</th>
+              <th>成品／Flow 模式</th>
+              <th>說話角色</th>
+              <th>本鏡引用角色／音色</th>
+              <th>台詞／旁白（依片長調整）</th>
+              <th>畫面與製作重點</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>01</strong></td><td>Frames</td><td>—</td><td>—</td><td>（無對白）</td><td>溫暖配色的 2D 碧海島全景 ＋ <strong>後製疊加片頭標題</strong></td></tr>
+            <tr><td><strong>02</strong></td><td>Ingredients</td><td>旁白</td><td>—</td><td>小島每年湧入百萬人。</td><td>渡輪進港與小紙人偶，掛載 <code>@Voice: 旁白語音</code></td></tr>
+            <tr><td><strong>03</strong></td><td>Frames</td><td>—</td><td>—</td><td>（無對白）</td><td>沙灘塞車與滿溢垃圾桶，寫明「垃圾往海裡滾落」</td></tr>
+            <tr><td><strong>04</strong></td><td>Ingredients</td><td>小嶼</td><td><code>@小嶼</code> + <code>@Voice: 小嶼語音</code></td><td>這片海，快撐不住了。</td><td>潮間帶蹲拍＋<strong>左上角字卡「小嶼｜生態志工」</strong></td></tr>
+            <tr><td><strong>05</strong></td><td>Frames</td><td>—</td><td>—</td><td>（無對白）</td><td>木紋布告欄特寫：金色 60 元硬幣公告</td></tr>
+            <tr><td><strong>06</strong></td><td>Ingredients</td><td>旁白</td><td><code>@Voice: 旁白語音</code></td><td>政府宣布，收六十元！</td><td>布告欄旁島民剪影議論</td></tr>
+            <tr><td><strong>07</strong></td><td>Ingredients</td><td>阿海</td><td><code>@阿海</code> + <code>@Voice: 阿海語音</code></td><td>再收費，客人還來嗎？</td><td>民宿櫃檯＋<strong>左上角字卡「阿海｜民宿業者」</strong></td></tr>
+            <tr><td><strong>08</strong></td><td>Ingredients</td><td>遊客</td><td><code>@遊客</code> + <code>@Voice: 遊客語音</code></td><td>才看個海，憑什麼收錢？</td><td>海灘立牌前＋<strong>左上角字卡「大學生遊客」</strong></td></tr>
+            <tr><td><strong>09</strong></td><td>Ingredients</td><td>阿嬤</td><td><code>@阿嬤</code> + <code>@Voice: 阿嬤語音</code></td><td>人少一點，生活才安靜。</td><td>老街推菜籃揮廢氣（機車同向向前）＋<strong>字卡「阿嬤｜在地居民」</strong></td></tr>
+            <tr><td><strong>10</strong></td><td>Ingredients</td><td>小嶼</td><td><code>@小嶼</code> + <code>@Voice: 小嶼語音</code></td><td>六十元，能救這片海嗎？</td><td>夕陽海岸直視鏡頭＋<strong>再次顯示「小嶼｜生態志工」字卡</strong></td></tr>
+            <tr><td><strong>11</strong></td><td>剪輯快剪</td><td>—</td><td>—</td><td>（無對白）</td><td>Flow SceneBuilder／剪輯器中重用 05/07/08/09/10 片段組快剪，不必為快剪另生影片</td></tr>
+            <tr><td><strong>12</strong></td><td>Ingredients</td><td>旁白</td><td><code>@Voice: 旁白語音</code></td><td>沒有人想害這座島。</td><td>黃昏海堤與海龜滑過雙層紙浪</td></tr>
+            <tr><td><strong>13</strong></td><td>Ingredients</td><td>旁白</td><td><code>@Voice: 旁白語音</code></td><td>但誰，該為這六十元買單？</td><td>全島模型拉遠亮燈入夜</td></tr>
+            <tr><td><strong>14</strong></td><td>Frames</td><td>—</td><td>—</td><td>（無對白）</td><td>紙浪拍岸隨燈光柔緩暗去</td></tr>
+            <tr><td><strong>15</strong></td><td>字卡</td><td>—</td><td>—</td><td>（立場投票卡）</td><td>第 1 回合 4 選項：A/B/C/D 立場投票卡（5 秒）</td></tr>
+            <tr><td><strong>16</strong></td><td>字卡</td><td>—</td><td>—</td><td>（行動號召卡）</td><td>請帶著你的角色立場，準備投下第一票！（4 秒）</td></tr>
+            <tr><td><strong>17</strong></td><td>字卡</td><td>—</td><td>—</td><td>（最終結尾卡）</td><td><strong>遊戲標題《60元之後》誰來買單？ ＋「邀請你一起來玩！」</strong>（5 秒）</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Checklist -->
+    <section class="card" id="checklist">
+      <div class="section-head">
+        <h2>學生交片前自我檢核表（自動儲存進度）</h2>
+      </div>
+      <div class="checklist">
+        <label class="check-item"><input type="checkbox" data-chk="c1" /><span><strong>片頭標題完整：</strong>影片一開始有顯示遊戲標題，並使用清晰的進場動畫（如 Fade-in + Zoom-out）。</span></label>
+        <label class="check-item"><input type="checkbox" data-chk="c2" /><span><strong>角色字卡清楚：</strong>每位主要角色出場時皆有繁體中文身分字卡，且無提前閃到前一鏡或遮住字幕。</span></label>
+        <label class="check-item"><input type="checkbox" data-chk="c3" /><span><strong>語音與腔調一致：</strong>全片旁白與各角色皆已綁定固定語音，咬字清楚且台詞沒被切斷。</span></label>
+        <label class="check-item"><input type="checkbox" data-chk="c4" /><span><strong>物理動態合理：</strong>無垃圾倒飛回岸上、車輛倒退走或多出不明人物等穿幫畫面。</span></label>
+        <label class="check-item"><input type="checkbox" data-chk="c5" /><span><strong>統一配樂與片尾邀請：</strong>全片採用同一條背景音樂（講話時自動壓低），片尾有立場選項與「邀請一起玩」字卡。</span></label>
+      </div>
+
+      <div class="survey-banner" style="background:var(--terra-soft); border-color:#e4b6ab; margin-top:20px;">
+        <div>
+          <strong style="font-size:15.5px; color:var(--terracotta);">🏆 殺青打卡！交片領取「導演結業徽章」</strong>
+          <p style="margin:4px 0 0; font-size:13.5px; color:var(--ink);">
+            恭喜拍完你們這組的議題遊戲前導片！請重新開啟上方<strong>同一份表單</strong>，階段選「<strong>🏆 殺青了！交片打卡</strong>」，並再次填入開拍報到時的<strong>同一組學號</strong>（數字須完全一致）。接著寫下至少 40 字的拍片心得（甘苦談／最得意的一鏡），並貼上影片連結。
+          </p>
+        </div>
+        <a class="survey-btn amber" href="https://docs.google.com/forms/d/14okNgL1zLvaD4WYZ07FmVHZb5rE5it5P8qDZBvdFOaU/viewform" target="_blank" rel="noopener">殺青打卡｜共用表單 ↗</a>
+      </div>
+
+      <div class="survey-banner" style="background:var(--indigo-soft); border-color:#b9c8e2; margin-top:12px;">
+        <div>
+          <strong style="font-size:15.5px; color:var(--indigo);">📌 別忘了同步上傳至 115-1 期末遊戲專題班級 Padlet！</strong>
+          <p style="margin:4px 0 0; font-size:13.5px; color:var(--ink);">
+            每組派一位代表將最終 MP4 成品貼到班級 Padlet 成果牆（可附上遊戲名稱與組員名單）。
+          </p>
+        </div>
+        <a class="survey-btn" style="background:var(--indigo);" href="https://padlet.com/yimeiccu1/115-1-s026d8mwovbl9t8a9pga" target="_blank" rel="noopener">前往班級 Padlet 上傳 ↗</a>
+      </div>
+    </section>
+
+    <div class="pager-bar" id="pagerBar">
+      <button type="button" class="pager-btn" id="prevPageBtn">← 上一頁</button>
+      <span class="pager-info" id="pagerInfo">第 1 頁 / 共 12 頁</span>
+      <button type="button" class="pager-btn primary" id="nextPageBtn">下一頁 →</button>
+    </div>
+  </main>
+</div>
+
+<div class="lightbox" id="lightbox"><img id="lightboxImg" src="" alt="放大檢視" /></div>
+<div class="toast" id="toast">已複製到剪貼簿！</div>
+
+<script>
+  const STORE_KEY = "gflow_student_guide_v2";
+  const state = JSON.parse(localStorage.getItem(STORE_KEY) || '{"steps":{},"checks":{}}');
+
+  function saveState() { localStorage.setItem(STORE_KEY, JSON.stringify(state)); }
+
+  function updateProgress() {
+    const stepBtns = document.querySelectorAll(".done-btn");
+    let done = 0;
+    stepBtns.forEach(btn => {
+      const k = btn.dataset.step;
+      const isOn = !!state.steps[k];
+      btn.classList.toggle("checked", isOn);
+      btn.textContent = isOn ? "✓ 已完成" : "標記此步驟完成";
+      if (isOn) done++;
+    });
+    const pct = Math.round((done / stepBtns.length) * 100);
+    document.getElementById("progressFill").style.width = pct + "%";
+    document.getElementById("progressLabel").textContent = `已完成 ${done} / ${stepBtns.length} 步驟`;
+  }
+
+  document.querySelectorAll(".done-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const k = btn.dataset.step;
+      state.steps[k] = !state.steps[k];
+      saveState();
+      updateProgress();
+    });
+  });
+
+  document.querySelectorAll("[data-chk]").forEach(chk => {
+    const k = chk.dataset.chk;
+    chk.checked = !!state.checks[k];
+    chk.addEventListener("change", () => {
+      state.checks[k] = chk.checked;
+      saveState();
+    });
+  });
+
+  // Tabs
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  // Copy buttons
+  const toast = document.getElementById("toast");
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add("show");
+    setTimeout(() => toast.classList.remove("show"), 1800);
+  }
+  document.querySelectorAll(".copy-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const target = document.getElementById(btn.dataset.copy);
+      navigator.clipboard.writeText(target.textContent.trim()).then(() => showToast("已複製到剪貼簿！"));
+    });
+  });
+
+  // Lightbox
+  const lb = document.getElementById("lightbox");
+  const lbImg = document.getElementById("lightboxImg");
+  document.querySelectorAll(".shot-frame[data-zoom]").forEach(el => {
+    el.addEventListener("click", () => {
+      lbImg.src = el.dataset.zoom;
+      lb.classList.add("open");
+    });
+  });
+  lb.addEventListener("click", () => lb.classList.remove("open"));
+
+  // Tool 1: Storyboard Generator for Gemini
+  const sbTitle = document.getElementById("sbTitle");
+  const sbRatio = document.getElementById("sbRatio");
+  const sbSec = document.getElementById("sbSec");
+  const sbStyleText = document.getElementById("sbStyleText");
+  const sbIssue = document.getElementById("sbIssue");
+  const sbRoles = document.getElementById("sbRoles");
+  const sbAppearance = document.getElementById("sbAppearance");
+  const sbOutput = document.getElementById("sbOutput");
+
+  function refreshStoryboardBuilder() {
+    sbOutput.textContent =
+`請擔任議題遊戲編劇與 Google Flow 分鏡指導，幫我設計一部約 60～70 秒的「議題遊戲前導介紹影片」分鏡表（共 16～17 鏡）。
+
+【遊戲基本資料】
+• 遊戲標題：${sbTitle.value.trim()}
+• 畫面比例：${sbRatio.value}
+• 單鏡預設片長：${sbSec.value}
+• 全片統一視覺風格：${sbStyleText.value.trim()}
+• 核心議題與政策衝突：${sbIssue.value.trim()}
+• 主要角色與立場：
+${sbRoles.value.trim()}
+• 角色外觀偏好或限制：${sbAppearance.value.trim() || "未提供；請依角色身分與全片風格提出設計，並清楚標示為建議設定。"}
+
+【第一部分：Google Flow 角色設定卡（Character Prompts）】
+請先為上列每一位主要角色各寫一張可直接貼進 Google Flow「Create Character」的角色設定卡，放在分鏡表之前。
+1. 每張卡包含：角色名稱與身分、繁中外觀摘要、英文 Character Prompt、英文 Negative Prompt。
+2. Character Prompt 要能單獨使用，明確寫出成人／兒童年齡範圍（依角色設定）、臉型與辨識特徵、髮型、服裝與固定配件、身形輪廓、角色氣質、全片統一畫風與光線；以正面或 3/4 身、胸上構圖、單人、乾淨背景作為定妝參考。
+3. 每位角色設計清楚區別的輪廓、主色與一項辨識特徵；不要改動輸入的角色身分、立場或外觀限制。未提供的外觀可提出合理建議，但要標示為「建議設定」，不可假裝是使用者已確認的資料。
+4. 各鏡的角色描述必須沿用對應角色卡的固定外觀，不得更換髮型、服裝、年齡、主色或配件；若有多人同鏡，清楚說明各角色位置與外觀，避免混臉或多生人物。
+5. Negative Prompt 請排除：文字、字幕、標誌、水印、額外人物、分割畫面、外觀漂移、服裝或配件變化、臉部混合、畸形手部。角色卡描述不要包含台詞，台詞另列在分鏡表。
+
+【分鏡設計規定（四大遊戲支柱＋預告片口語化法則）】
+1. 必須完整涵蓋四大遊戲支柱：故事背景與危機、登場人物與玩家身分、核心遊戲流程／抉擇機制、遊戲目標與行動號召。
+2. 台詞必須「像電影預告片在說話，不要像說明書」；上方片長只是初步規劃，請按實際 Flow 可選片長調整，並保留聽審與修剪空間。
+3. 採用「四幕結構」：
+   - 鏡 01～04（第一幕）：引入世界觀（鏡 01 須預留空間疊加片頭標題）、點出問題危機、第一位角色出場嘆氣。
+   - 鏡 05～06（第二幕）：拋出核心爭議政策或規則。
+   - 鏡 07～10（第三幕）：讓 3～4 位不同立場的角色輪流開口表態（並註明左上角繁中角色字卡文字）。
+   - 鏡 11～17（第四幕）：鏡 11 設計為「快剪片段（重用前面鏡頭、免重生成）」→ 鏡 12～14 溫柔收斂提問 → 鏡 15 立場投票選項卡（A/B/C/D）→ 鏡 16 行動號召卡 → 鏡 17 遊戲標題＋「邀請你一起來玩！」結尾卡。
+4. 每鏡先標示「預計成品」：靜態圖片／影片／後製字卡。靜態圖片不需要再變成影片；影片才選 Flow Video 模式。
+5. 請嚴格區分影片模式：有角色對白或旁白標註「Ingredients（引用 @角色 與 @Voice；旁白可只引用 Voice）」；需要精確首尾構圖的無對白影片標註「Frames（需要 Start 首幀；End 尾幀選用）」。不要要求每支影片都先生成首尾幀。
+6. 每鏡輸出欄位：鏡號、預計成品、秒數（影片才填）、Flow 模式（影片才填）、說話角色、繁中台詞、左上角角色字卡文字、英文畫面與動作 Prompt（含全片統一風格、no background music、no subtitles）；角色出鏡時沿用上方角色卡。`;
+  }
+  [sbTitle, sbRatio, sbSec, sbStyleText, sbIssue, sbRoles, sbAppearance].forEach(el => {
+    el.addEventListener("input", refreshStoryboardBuilder);
+  });
+
+  // Tool 2: Google Flow Video Prompt Builder
+  const bMode = document.getElementById("bMode");
+  const bDuration = document.getElementById("bDuration");
+  const bAction = document.getElementById("bAction");
+  const bSpeaker = document.getElementById("bSpeaker");
+  const bLine = document.getElementById("bLine");
+  const bOut = document.getElementById("bOutput");
+  const lineCounter = document.getElementById("lineCounter");
+
+  // Shared visual style is chosen once in Tool 1; Tool 2 reuses the shot prompt.
+  document.querySelectorAll(".style-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      const key = chip.dataset.key;
+      const willActivate = !chip.classList.contains("active");
+      document.querySelectorAll(`.style-chip[data-key="${key}"]`).forEach(c => {
+        c.classList.toggle("active", willActivate);
+      });
+      const activeZh = [];
+      document.querySelectorAll("#sbStyleChips .style-chip.active").forEach(c => {
+        activeZh.push(c.dataset.zh);
+      });
+      sbStyleText.value = activeZh.join("、");
+      refreshStoryboardBuilder();
+      refreshBuilder();
+    });
+  });
+
+  function refreshBuilder() {
+    const line = bLine.value.trim();
+    const len = line.replace(/\s+/g, "").length;
+    const dur = parseInt(bDuration.value, 10);
+    const maxChars = Math.max(8, Math.floor(dur * 3));
+    const ratioDesc = sbRatio.value.startsWith("16:9")
+      ? "widescreen 16:9 landscape framing"
+      : "vertical 9:16 portrait framing";
+
+    if (bMode.value === "ingredients") {
+      lineCounter.textContent = `本鏡 ${len} 字；${dur} 秒只是參考，請確認台詞能自然說完（約 ${maxChars} 字以內較好）`;
+      lineCounter.className = "char-counter " + (len <= maxChars ? "ok" : "warn");
+      bOut.textContent = `${ratioDesc}, ${dur}-second clip. Keep the visual style and character design from the approved storyboard prompt. Use the attached character and voice references: ${bSpeaker.value.trim()}. ${bAction.value.trim() || "[Paste this shot's English visual/action prompt from Tool 1]"}. Speak this exact Taiwan Mandarin line naturally and clearly: "${line || "[Paste this shot's dialogue or narration]"}". Finish the line naturally within the selected clip duration. Soft ambient sound only, no background music, no subtitles, no on-screen text, no new people, no cuts.`;
+    } else {
+      lineCounter.textContent = `Frames 模式（${dur} 秒）：不掛語音；已加上無對白提示`;
+      lineCounter.className = "char-counter ok";
+      bOut.textContent = `${ratioDesc}, ${dur}-second clip. Keep the visual style from the approved storyboard prompt. Animate the selected Start frame; transition to End only if an End frame is attached. ${bAction.value.trim() || "[Paste this shot's English visual/action prompt from Tool 1]"}. Subtle natural motion and ambient foley only. Nobody speaks, no spoken dialogue, no background music, no captions, no on-screen text.`;
+    }
+  }
+  [bMode, bDuration, bAction, bSpeaker, bLine, sbRatio].forEach(el => {
+    el.addEventListener("input", refreshBuilder);
+  });
+  sbRatio.addEventListener("change", refreshBuilder);
+  sbStyleText.addEventListener("input", refreshBuilder);
+
+  updateProgress();
+  refreshStoryboardBuilder();
+  refreshBuilder();
+
+  // Paged Card Navigation — all course pages are open to every visitor.
+  const cards = Array.from(document.querySelectorAll(".content > section.card"));
+  const navLinks = Array.from(document.querySelectorAll(".nav-list a"));
+  const prevPageBtn = document.getElementById("prevPageBtn");
+  const nextPageBtn = document.getElementById("nextPageBtn");
+  const pagerInfo = document.getElementById("pagerInfo");
+  const modeSwitchBtn = document.getElementById("modeSwitchBtn");
+  const TOTAL_PAGES = cards.length;
+  let currentPage = Math.max(0, Math.min(TOTAL_PAGES - 1, parseInt(state.page || 0, 10) || 0));
+
+  function showPage(index, scrollTop = true) {
+    currentPage = Math.max(0, Math.min(TOTAL_PAGES - 1, index));
+    state.page = currentPage;
+    saveState();
+    const activeId = cards[currentPage].id;
+    cards.forEach((card, i) => card.classList.toggle("page-active", i === currentPage));
+    navLinks.forEach(link => link.classList.toggle("active", link.getAttribute("href") === "#" + activeId));
+    pagerInfo.textContent = `第 ${currentPage + 1} 頁 / 共 ${TOTAL_PAGES} 頁`;
+    prevPageBtn.disabled = currentPage === 0;
+    nextPageBtn.disabled = currentPage === TOTAL_PAGES - 1;
+    if (currentPage < TOTAL_PAGES - 1) {
+      const nextNav = navLinks.find(link => link.getAttribute("href") === "#" + cards[currentPage + 1].id);
+      const nextTitle = nextNav ? nextNav.childNodes[0].textContent.trim() : "下一頁";
+      nextPageBtn.textContent = `下一頁：${nextTitle} →`;
+    } else {
+      nextPageBtn.textContent = "已到最後一頁";
+    }
+    if (scrollTop) window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  navLinks.forEach((link, idx) => {
+    link.addEventListener("click", event => {
+      if (document.body.classList.contains("paged-mode")) {
+        event.preventDefault();
+        showPage(idx, true);
+      } else {
+        navLinks.forEach(item => item.classList.toggle("active", item === link));
+      }
+    });
+  });
+
+  prevPageBtn.addEventListener("click", () => showPage(currentPage - 1, true));
+  nextPageBtn.addEventListener("click", () => showPage(currentPage + 1, true));
+
+  modeSwitchBtn.addEventListener("click", () => {
+    const isPaged = document.body.classList.toggle("paged-mode");
+    modeSwitchBtn.textContent = isPaged ? "切換為：全部展開瀏覽" : "切換為：單頁卡片導覽";
+    if (isPaged) showPage(currentPage, true);
+  });
+
+  document.addEventListener("keydown", e => {
+    if (!document.body.classList.contains("paged-mode")) return;
+    const tag = (document.activeElement && document.activeElement.tagName) || "";
+    if (["INPUT", "TEXTAREA", "SELECT"].includes(tag)) return;
+    if (e.key === "ArrowRight") showPage(currentPage + 1, true);
+    if (e.key === "ArrowLeft") showPage(currentPage - 1, true);
+  });
+
+  showPage(currentPage, false);
+</script>
+</body>
+</html>
+
